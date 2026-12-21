@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "transaction-anomaly-detector"
+version = "0.1.0"
+description = "Explainable transaction-anomaly detection on synthetic data — human-review alert queue"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+transaction-anomaly-detector = "transaction_anomaly_detector.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+transaction_anomaly_detector = ["rules.json"]

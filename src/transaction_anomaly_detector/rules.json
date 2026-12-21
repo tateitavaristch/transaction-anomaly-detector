@@ -1,0 +1,206 @@
+{
+  "alert_threshold": 20,
+  "bands": [
+    {
+      "band": "alto",
+      "min_score": 70,
+      "recommendation": "Revisão humana prioritária antes de liberar; considerar retenção manual conforme política interna. Nunca bloquear só pelo score."
+    },
+    {
+      "band": "médio",
+      "min_score": 30,
+      "recommendation": "Fila de revisão humana: conferir evidências, histórico e contato por canal confiável."
+    },
+    {
+      "band": "baixo",
+      "min_score": 20,
+      "recommendation": "Monitorar: registrar o sinal e observar as próximas transações da conta."
+    },
+    {
+      "band": "sem alerta",
+      "min_score": 0,
+      "recommendation": "Sem ação; nenhum sinal relevante disparou."
+    }
+  ],
+  "description": "Regras explicáveis de anomalia transacional. Pesos heurísticos para triagem e revisão humana; não são probabilidades calibradas nem promessa de detecção.",
+  "positive_threshold": 30,
+  "rules": [
+    {
+      "id": "velocity_count",
+      "legitimate_explanations": [
+        "pagamento de várias contas no mesmo dia",
+        "promoção ou vencimento concentrado"
+      ],
+      "name": "Velocidade: muitas transações em janela curta",
+      "params": {
+        "min_count": 5,
+        "window_minutes": 60
+      },
+      "source": "Red flag de alta frequência em curto período — guia de monitoramento transacional da Sumsub, a partir de orientação do FATF/GAFI: https://sumsub.com/blog/how-to-handle-transaction-monitoring/",
+      "weight": 30
+    },
+    {
+      "id": "amount_outlier",
+      "legitimate_explanations": [
+        "compra planejada de bem de maior valor",
+        "recebimento extraordinário seguido de pagamento"
+      ],
+      "name": "Valor muito acima do perfil da conta",
+      "params": {
+        "median_multiplier": 5.0,
+        "min_amount": 1000.0,
+        "min_history": 5
+      },
+      "source": "Desvio do perfil esperado do cliente como sinal clássico de monitoramento contínuo pós-KYC — contexto: 76% das tentativas de fraude ocorrem depois do KYC (Sumsub Identity Fraud Report 2024): https://sumsub.com/fraud-report-2024/",
+      "weight": 25
+    },
+    {
+      "id": "unusual_hour",
+      "legitimate_explanations": [
+        "viagem com fuso diferente",
+        "trabalho noturno eventual",
+        "emergência familiar"
+      ],
+      "name": "Horário atípico para a conta (madrugada nunca usada)",
+      "params": {
+        "min_history": 5,
+        "night_end": 5,
+        "night_start": 0
+      },
+      "source": "Fraudadores preferem atacar entre 4h e 8h, quando equipes de compliance estão offline (Sumsub iGaming Report 2025): https://sumsub.com/igaming-report-2025/",
+      "weight": 15
+    },
+    {
+      "id": "unusual_location",
+      "legitimate_explanations": [
+        "viagem internacional",
+        "mudança de residência",
+        "compra em site estrangeiro"
+      ],
+      "name": "País nunca visto no histórico da conta",
+      "params": {
+        "min_history": 5
+      },
+      "source": "Risco geográfico e mudança abrupta de localização como red flags — guia de monitoramento transacional da Sumsub/FATF: https://sumsub.com/blog/how-to-handle-transaction-monitoring/",
+      "weight": 20
+    },
+    {
+      "id": "new_beneficiary_large",
+      "legitimate_explanations": [
+        "primeiro pagamento a um fornecedor legítimo",
+        "empréstimo ou ajuda a familiar"
+      ],
+      "name": "Beneficiário novo com valor relevante",
+      "params": {
+        "median_multiplier": 3.0,
+        "min_amount": 1000.0,
+        "min_history": 3
+      },
+      "source": "Padrão típico de tomada de conta (ATO, 19% da fraude de terceira parte) e de engenharia social (16%) — Sumsub Identity Fraud Report 2025-2026: https://sumsub.com/fraud-report-2025/",
+      "weight": 20
+    },
+    {
+      "id": "structuring",
+      "legitimate_explanations": [
+        "limite diário do próprio banco forçando a divisão",
+        "parcelas contratuais de valor parecido"
+      ],
+      "name": "Fracionamento aparente logo abaixo de limite",
+      "params": {
+        "band_ratio": 0.8,
+        "limit": 10000.0,
+        "min_count": 3,
+        "window_hours": 24
+      },
+      "source": "Transações estruturadas logo abaixo de limites de reporte são red flag clássica de lavagem de dinheiro na orientação do FATF/GAFI citada pelo guia AML da Sumsub: https://sumsub.com/blog/crypto-aml-guide/",
+      "weight": 35
+    },
+    {
+      "id": "rapid_in_out",
+      "legitimate_explanations": [
+        "transferência entre contas próprias",
+        "arrependimento de depósito e saque imediato"
+      ],
+      "name": "Entrada e saída rápidas (padrão de conta mula / abuso de bônus)",
+      "params": {
+        "min_amount": 500.0,
+        "min_ratio": 0.8,
+        "window_hours": 2
+      },
+      "source": "Depósito e saque rápidos, sobretudo em conta nova, são red flag do guia de monitoramento da Sumsub/FATF; mulas de dinheiro são 11% da fraude de primeira parte e abuso de bônus foi citado por 63,8% dos operadores de iGaming (Sumsub, 2025): https://sumsub.com/blog/how-to-handle-transaction-monitoring/ e https://sumsub.com/igaming-report-2025/",
+      "weight": 30
+    },
+    {
+      "id": "card_testing",
+      "legitimate_explanations": [
+        "assinaturas e microcompras legítimas em sequência",
+        "validações de cadastro em serviços"
+      ],
+      "name": "Teste de cartão: microtransações repetidas",
+      "params": {
+        "max_amount": 5.0,
+        "min_count": 4,
+        "window_minutes": 30
+      },
+      "source": "Teste de cartão é 17% da fraude de terceira parte (Sumsub Identity Fraud Report 2025-2026): https://sumsub.com/fraud-report-2025/",
+      "weight": 40
+    },
+    {
+      "id": "shared_device",
+      "legitimate_explanations": [
+        "computador compartilhado da família ou da empresa",
+        "rede corporativa ou Wi-Fi público"
+      ],
+      "name": "Mesmo dispositivo/IP operando várias contas",
+      "params": {
+        "min_accounts": 3
+      },
+      "source": "Mesmo IP/dispositivo operando várias contas ou carteiras é red flag de anonimato/coordenação no guia de monitoramento da Sumsub/FATF: https://sumsub.com/blog/how-to-handle-transaction-monitoring/",
+      "weight": 25
+    },
+    {
+      "id": "new_account_high_value",
+      "legitimate_explanations": [
+        "cliente novo transferindo o saldo de outro banco",
+        "recebimento de venda de bem logo após abrir a conta"
+      ],
+      "name": "Conta nova movimentando valor alto",
+      "params": {
+        "max_age_days": 7,
+        "min_amount": 5000.0
+      },
+      "source": "Depósito é a etapa mais atacada no iGaming (41,9% dos operadores) e conta recém-criada com movimentação intensa é red flag do guia Sumsub/FATF: https://sumsub.com/igaming-report-2025/",
+      "weight": 20
+    },
+    {
+      "id": "dormant_reactivation",
+      "legitimate_explanations": [
+        "retorno de uso após período sem movimentar",
+        "recebimento anual ou sazonal"
+      ],
+      "name": "Conta dormente reativada com valor alto",
+      "params": {
+        "median_multiplier": 3.0,
+        "min_amount": 2000.0,
+        "min_gap_days": 90
+      },
+      "source": "Reativação abrupta de conta dormente é sinal comportamental clássico de tomada de conta (ATO, 19% da fraude de terceira parte — Sumsub 2025-2026): https://sumsub.com/fraud-report-2025/",
+      "weight": 20
+    },
+    {
+      "id": "new_device",
+      "name": "Dispositivo nunca visto na conta",
+      "weight": 15,
+      "params": {
+        "min_history": 5
+      },
+      "source": "Mudança abrupta de dispositivo/telemetria é sinal de ataques em múltiplas etapas e de tomada de conta (Sumsub Identity Fraud Report 2025-2026): https://sumsub.com/fraud-report-2025/",
+      "legitimate_explanations": [
+        "troca de celular",
+        "acesso pelo computador de outra pessoa da família",
+        "navegador novo"
+      ]
+    }
+  ],
+  "version": "1.0.0"
+}
